@@ -302,6 +302,7 @@ function wall(dir,c,a0,a1,t,ops){
     if(o.a>cur)seg(hor,c,cur,o.a,t,0,H,wallMat);
     const top=o.k==='pf'?2.2:2.1;
     if(o.k==='win'){seg(hor,c,o.a,o.b,t,0,0.9,wallMat);seg(hor,c,o.a,o.b,0.03,0.9,top,glassMat);}
+    if(o.k==='pf'){seg(hor,c,o.a,o.b,0.03,0,top,glassMat);wallGroup.children[wallGroup.children.length-1].userData.noCollide=true;}
     if(o.k==='door')pendingDoors.push({kind:'door',hor,c,a:o.a,b:o.b,t});
     if(o.k==='door'||o.k==='open'){
       const ft=t+0.02;
@@ -368,8 +369,8 @@ function hingedDoor(o){
 function flushDoors(){
   pendingDoors.forEach(o=>{
     const len=(o.b-o.a)/S;
-    if(o.hor)hingedDoor({kind:o.kind,px:X(o.b),pz:Z(o.c),len,dir:'W',thick:o.t/S,start:0,open:-1.85});
-    else hingedDoor({kind:o.kind,px:X(o.c),pz:Z(o.b),len,dir:'N',thick:Math.min(o.t,0.05)/S,start:0,open:-1.85});
+    if(o.hor)hingedDoor({kind:o.kind,px:X(o.b),pz:Z(o.c),len,dir:'W',thick:Math.min(o.t,0.05),start:0,open:-1.85});
+    else hingedDoor({kind:o.kind,px:X(o.c),pz:Z(o.b),len,dir:'N',thick:Math.min(o.t,0.05),start:0,open:-1.85});
   });
   pendingDoors.length=0;
   updateDoorColliders();
@@ -389,7 +390,8 @@ function updateDoorColliders(){
 }
 
 function leaf(x,z,len,dir){
-  hingedDoor({kind:'door',px:X(x),pz:Z(z),len:len/S,dir,thick:1.5/S,start:0,open:(dir==='W'?-1:1)*1.85});
+  const open=(dir==='W'||dir==='E'?-1:1)*1.85;
+  hingedDoor({kind:'door',px:X(x),pz:Z(z),len:len/S,dir,thick:1.5/S,start:open,open});
 }
 function curt(s,e,col,op){
   const m=new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:op});
@@ -818,9 +820,9 @@ const modes={
     wall('h',497,300,720,I,[]);
     wall('v',300,350,412,I,[]);
     wall('v',300,497,565,I,[{a:505,b:560,k:'open'}]);
-    leaf(300,560,42,'W');
+    leaf(300,560,55,'N');
     wall('h',565,157,437,I,[{a:175,b:215,k:'open'},{a:245,b:290,k:'open'}]);
-    leaf(176,565,40,'N');leaf(247,565,43,'N');
+    leaf(215,565,40,'W');leaf(290,565,45,'W');
     mural([[437,720]]);
     [[360,15,520,232],[300,232,520,255],[300,255,720,497],[157,350,300,565],[300,497,437,565],[437,497,720,705],[520,15,720,255]].forEach(r=>floor(r[0],r[1],r[2],r[3],'linoY'));
     floor(157,565,232,705,'linoD');floor(232,565,437,705,'linoD');
@@ -831,12 +833,12 @@ const modes={
   build(){
     common();
     wall('h',497,437,720,I,[{a:445,b:490,k:'open'}]);
-    leaf(445,497,45,'S');
+    leaf(445,497,45,'E');
     wall('v',437,497,565,I,[]);
     wall('v',300,350,412,I,[]);
     wall('v',300,516,565,I,[]);
     wall('h',565,157,437,I,[{a:175,b:215,k:'open'},{a:245,b:290,k:'open'}]);
-    leaf(176,565,40,'N');leaf(247,565,43,'N');
+    leaf(215,565,40,'W');leaf(290,565,45,'W');
     closet(300,524.2,437,565,closetMat);
     pbox(300,520.8,437,524.2,2.38,H,L(0x8f4326),wallGroup);
     pbox(300,520.8,437,524.2,0,0.04,L(0x8c8f93),wallGroup);
@@ -923,10 +925,11 @@ function buildColliders(){
   const b=new THREE.Box3();
   scene.updateMatrixWorld(true);
   const walk=o=>{o.children.forEach(m=>{
+    if(m.userData&&m.userData.noCollide)return;
     if(m.isMesh){b.setFromObject(m);if(b.min.y<1.5)colliders.push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z});}
     else walk(m);
   });};
-  [wallGroup,fixGroup,furnGroup,furnWall,furnTall,tallGroup].forEach(g=>{if(g.visible)walk(g);});
+  (fps?[wallGroup]:[wallGroup,fixGroup,furnGroup,furnWall,furnTall,tallGroup]).forEach(g=>{if(g.visible)walk(g);});
 }
 function collide(p){
   for(let it=0;it<3;it++){
@@ -968,7 +971,7 @@ function exitFps(){
   if(document.exitPointerLock)document.exitPointerLock();
   document.body.classList.remove('fps');
   bFps.classList.remove('on');document.getElementById('b-persp').classList.add('on');document.getElementById('b-top').classList.remove('on');
-  hintEl.textContent=hintDefault;
+  hintEl.textContent=hintDefault;colDirty=true;
   cam.fov=40;cam.updateProjectionMatrix();
   tgt.set(px,0,pz);
   st.az=yaw;st.el=Math.min(1.55,Math.max(0.2,-pitch));st.dist=preFps?preFps.dist:6;
