@@ -65,7 +65,7 @@ function overlaps(a,b){
 }
 function walkable(x,y){
   return (x>=160.4&&x<=300&&y>=353.4&&y<=561.6)
-    ||(x>=300&&x<=436&&y>=235.4&&y<=520.8)
+    ||(x>=300&&x<=436&&y>=235.4&&y<=520.12)
     ||(x>=436&&x<=716.6&&y>=258.4&&y<=493.6)
     ||(x>=436&&x<=516.6&&y>=225&&y<=258.4);
 }
@@ -75,7 +75,7 @@ function conflicts(){
     [swing,'débattement de la porte-fenêtre'],
     [rectangle(355,224,425,302.8),'bar'],
     [rectangle(489,224,516.6,254),'meuble de cuisine'],
-    [rectangle(300,522.7,437,565),'placard du couloir']
+    [rectangle(300,520.12,435.86,565),'placard du couloir']
   ];
   if(!byId('square-bar').checked)fixed.push([barEnd,'arrondi du bar']);
   for(const heater of heaters){

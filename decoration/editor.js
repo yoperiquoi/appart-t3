@@ -1,8 +1,15 @@
-import {roomWalls,finishes,motif,readDecor,decorKey,surfaceParts} from './materials.js';
+import {decorWallKey,roomWalls,finishes,motif,readDecor,decorKey,surfaceParts} from './materials.js?v=projet-1';
 const el=id=>document.getElementById(id);
+const composition=el('composition');
+const essai=new URLSearchParams(location.search).get('essai');
+if(essai==='perle-frene'){
+  composition.value=essai;
+  document.querySelector('.action').href+='&essai=perle-frene&modifie=1';
+}
+composition.onchange=()=>{location.search=composition.value?'?essai=perle-frene':'';};
 const all=readDecor();
 let room='Séjour',index=0,tab='Peinture';
-const key=()=>room+'-'+index;
+const key=()=>decorWallKey(room,index);
 const wall=()=>roomWalls[room][index];
 const current=()=>all[key()]||{};
 const textures=new Map();
@@ -34,7 +41,7 @@ function drawPlan(){
       n.style.cursor='pointer';n.onclick=()=>selectWall(r,i);
       svg('title',{},n).textContent=r+' · '+w[0];
     };
-    const selected=r===room&&i===index,color=selected?'#28744e':all[r+'-'+i]?'#ae805a':'#818981';
+    const selected=r===room&&i===index,color=selected?'#28744e':all[decorWallKey(r,i)]?'#ae805a':'#818981';
     let left=a;
     for(const [lo,hi,type] of open){if(type==='miroir')continue;line(left,lo,color,selected?9:4);line(lo,hi,'#b4ced1',2);left=hi;}
     line(left,b,color,selected?9:4);line(a,b,'transparent',10);
@@ -52,11 +59,13 @@ function elevation(){
   }
   rect(a,0,b,2.5,'#c6d3d5');
   const f=[...finishes['Papier peint'],...finishes.Tasseaux].find(f=>f[0]===choice.finish);
-  for(const p of surfaceParts(w))rect(...p,choice.paint||'#f2efe6');
+  for(const p of surfaceParts(w))rect(...p,'#f2efe6');
+  const painted=choice.range?[...w.slice(0,3),...choice.range,...w.slice(5)]:w;
+  if(choice.paint)for(const p of surfaceParts(painted))rect(...p,choice.paint);
   if(w[8])rect(a,0,b,w[8],'#c3c7c3');
   if(f){
-    const pattern=svg('pattern',{id:'sample',patternUnits:'userSpaceOnUse',width:48,height:48},svg('defs',{},view));
-    svg('image',{width:48,height:48,href:texture(f)},pattern);
+    const pattern=svg('pattern',{id:'sample',patternUnits:'userSpaceOnUse',width:f[2]==='uptown'?53:48,height:f[2]==='uptown'?64:48},svg('defs',{},view));
+    svg('image',{width:f[2]==='uptown'?53:48,height:f[2]==='uptown'?64:48,preserveAspectRatio:'none',href:texture(f)},pattern);
     for(const p of surfaceParts(w,choice.position))rect(...p,'url(#sample)');
   }
   el('size').textContent=(width/100).toLocaleString('fr-FR',{maximumFractionDigits:2})+' m de large · 2,50 m de haut';
